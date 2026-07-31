@@ -1,0 +1,69 @@
+app "T_Caret Browser" {
+    font "display" {
+        family: "Segoe UI";
+        weight: 700;
+        italic: false;
+    }
+
+    font "body" {
+        family: "Segoe UI";
+        weight: 400;
+        italic: false;
+    }
+
+    viewport: [960, 600];
+    background: "#080B14";
+
+    panel {
+        bounds: [56, 52, 848, 496];
+        background: "#121A2B";
+
+        text "T_CARET" {
+            position: [52, 48];
+            size: 56;
+            color: "#F8FAFC";
+            font: "display";
+        }
+
+        text "NATIVE UI. ONE LANGUAGE. ZERO WEB STACK." {
+            position: [54, 132];
+            size: 20;
+            color: "#94A3B8";
+            font: "body";
+        }
+
+        panel {
+            bounds: [52, 194, 744, 2];
+            background: "#26344F";
+        }
+
+        text "THIS DOCUMENT WAS PARSED FROM A .TC SCRIPT." {
+            position: [54, 242];
+            size: 18;
+            color: "#CBD5E1";
+            font: "body";
+        }
+
+        text "THE WINDOW, TEXT, AND LAYOUT ARE DRAWN BY VULKAN." {
+            position: [54, 278];
+            size: 18;
+            color: "#CBD5E1";
+            font: "body";
+        }
+
+        button "OPEN WORKSPACE" {
+            bounds: [52, 358, 238, 62];
+            background: "#6D5DFB";
+            color: "#FFFFFF";
+            size: 18;
+            font: "display";
+        }
+
+        text "VULKAN 1.2" {
+            position: [650, 385];
+            size: 14;
+            color: "#22D3A7";
+            font: "display";
+        }
+    }
+}
