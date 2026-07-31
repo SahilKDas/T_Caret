@@ -1,0 +1,92 @@
+app "T_Caret Vulkan 3D" {
+    font "display" {
+        family: "Segoe UI";
+        weight: 700;
+        italic: false;
+    }
+
+    font "body" {
+        family: "Segoe UI";
+        weight: 400;
+        italic: false;
+    }
+
+    viewport: [1280, 720];
+    background: "#050711";
+
+    scene3d {
+        camera: [0, 2.2, 7.5];
+        target: [0, 0.1, 0];
+        fov: 52;
+
+        cube {
+            position: [0, 0, 0];
+            rotation: [18, 28, 0];
+            spin: [12, 28, 8];
+            scale: [1.7, 1.7, 1.7];
+            color: "#7968FF";
+        }
+
+        cube {
+            position: [-2.7, -0.45, -0.8];
+            rotation: [0, 20, 12];
+            spin: [-18, 34, 0];
+            scale: [0.8, 0.8, 0.8];
+            color: "#17D9A3";
+        }
+
+        cube {
+            position: [2.65, 0.15, -1.15];
+            rotation: [24, 0, -12];
+            spin: [26, -22, 14];
+            scale: [1.05, 1.05, 1.05];
+            color: "#FF4F87";
+        }
+
+        cube {
+            position: [0, -1.75, 0];
+            rotation: [0, 0, 0];
+            spin: [0, 0, 0];
+            scale: [8, 0.12, 8];
+            color: "#172033";
+        }
+    }
+
+    panel {
+        bounds: [28, 26, 560, 118];
+        background: "#0B1020D9";
+
+        text "T_CARET / VULKAN 3D" {
+            position: [24, 20];
+            size: 28;
+            color: "#F8FAFC";
+            font: "display";
+        }
+
+        text "DEPTH. LIGHTING. CAMERA. LIVE MODEL TRANSFORMS." {
+            position: [25, 68];
+            size: 15;
+            color: "#8DA2C7";
+            font: "body";
+        }
+    }
+
+    panel {
+        bounds: [916, 606, 336, 84];
+        background: "#0B1020D9";
+
+        text "GPU FRAME PIPELINE" {
+            position: [22, 18];
+            size: 18;
+            color: "#22D3A7";
+            font: "display";
+        }
+
+        text "SPIR-V / DEPTH / PRESENT" {
+            position: [22, 49];
+            size: 13;
+            color: "#CBD5E1";
+            font: "body";
+        }
+    }
+}

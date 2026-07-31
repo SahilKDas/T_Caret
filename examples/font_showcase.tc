@@ -1,0 +1,87 @@
+app "T_Caret Typography" {
+    font "editorial" {
+        family: "Georgia";
+        weight: 700;
+        italic: false;
+    }
+
+    font "interface" {
+        family: "Segoe UI";
+        weight: 400;
+        italic: false;
+    }
+
+    font "emphasis" {
+        family: "Segoe UI";
+        weight: 700;
+        italic: true;
+    }
+
+    font "code" {
+        family: "Consolas";
+        weight: 400;
+        italic: false;
+    }
+
+    viewport: [1100, 650];
+    background: "#090D18";
+
+    panel {
+        bounds: [54, 48, 992, 554];
+        background: "#111827";
+
+        text "Typography without a pixel grid." {
+            position: [54, 42];
+            size: 46;
+            color: "#F8FAFC";
+            font: "editorial";
+        }
+
+        text "Fonts are declared in the .tc document and rendered through a Vulkan atlas." {
+            position: [56, 116];
+            size: 20;
+            color: "#9FB0CA";
+            font: "interface";
+        }
+
+        panel {
+            bounds: [54, 172, 884, 1];
+            background: "#2B3850";
+        }
+
+        text "Display / Georgia Bold" {
+            position: [56, 212];
+            size: 31;
+            color: "#A99BFF";
+            font: "editorial";
+        }
+
+        text "Interface / Segoe UI Regular" {
+            position: [56, 274];
+            size: 25;
+            color: "#5EEAD4";
+            font: "interface";
+        }
+
+        text "Emphasis / Segoe UI Bold Italic" {
+            position: [56, 328];
+            size: 25;
+            color: "#FB7185";
+            font: "emphasis";
+        }
+
+        text "fn render(text: string) -> VulkanAtlas;" {
+            position: [56, 398];
+            size: 22;
+            color: "#E2E8F0";
+            font: "code";
+        }
+
+        text "Antialiased glyph coverage / UTF-8 input / scalable point sizes" {
+            position: [56, 458];
+            size: 17;
+            color: "#7185A5";
+            font: "interface";
+        }
+    }
+}
