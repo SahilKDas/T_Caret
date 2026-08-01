@@ -41,12 +41,14 @@ target_sources(
     PRIVATE
         compiler/src/document.cpp
         compiler/src/lexer.cpp
+        compiler/src/script.cpp
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS compiler/include
         FILES
             compiler/include/t_caret/compiler/document.hpp
             compiler/include/t_caret/compiler/lexer.hpp
+            compiler/include/t_caret/compiler/script.hpp
 )
 target_compile_features(t_caret_compiler PUBLIC cxx_std_23)
 t_caret_enable_warnings(t_caret_compiler)
@@ -186,6 +188,11 @@ if(BUILD_TESTING)
     t_caret_enable_warnings(t_caret_document_parser_tests)
     add_test(NAME compiler.document_parser COMMAND t_caret_document_parser_tests)
 
+    add_executable(t_caret_script_tests tests/script_tests.cpp)
+    target_link_libraries(t_caret_script_tests PRIVATE TCaret::Compiler)
+    t_caret_enable_warnings(t_caret_script_tests)
+    add_test(NAME compiler.script COMMAND t_caret_script_tests)
+
     if(T_CARET_BUILD_ENGINE AND T_CARET_BUILD_BROWSER)
         add_test(NAME engine.browser_smoke
                  COMMAND t_caret_browser --hidden --frames=3
@@ -193,6 +200,9 @@ if(BUILD_TESTING)
         add_test(NAME engine.font_showcase_smoke
                  COMMAND t_caret_browser --hidden --frames=2
                          ${CMAKE_CURRENT_SOURCE_DIR}/examples/font_showcase.tc)
+        add_test(NAME engine.counter_smoke
+                 COMMAND t_caret_browser --hidden --frames=2
+                         ${CMAKE_CURRENT_SOURCE_DIR}/examples/counter.tc)
     endif()
 endif()
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <t_caret/compiler/script.hpp>
+
 #include <cstddef>
 #include <optional>
 #include <stdexcept>
@@ -66,6 +68,7 @@ struct UiElement {
     UiColor foreground{1.0F, 1.0F, 1.0F, 1.0F};
     float font_size{16.0F};
     std::string font{};
+    std::string on_click{};
     std::vector<UiElement> children{};
 };
 
@@ -77,6 +80,7 @@ struct UiDocument {
     std::optional<UiScene3D> scene_3d{};
     std::vector<UiFont> fonts{};
     std::vector<UiElement> elements{};
+    std::shared_ptr<const ScriptProgram> script{};
 };
 
 class ParseError final : public std::runtime_error {

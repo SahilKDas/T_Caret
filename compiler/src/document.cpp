@@ -56,6 +56,8 @@ public:
                 document.scene_3d = scene_3d();
             } else if (check_word("font")) {
                 document.fonts.push_back(font());
+            } else if (check_word("state") || check(TokenKind::KwFn)) {
+                capture_script_declaration();
             } else {
                 document.elements.push_back(element());
             }
@@ -66,6 +68,7 @@ public:
         if (document.viewport_width <= 0.0F || document.viewport_height <= 0.0F) {
             fail(previous(), "viewport dimensions must be positive");
         }
+        document.script = compile_script(script_source_);
         return document;
     }
 
@@ -202,6 +205,20 @@ private:
                 continue;
             }
 
+            if (check_word("on")) {
+                const Token event = advance();
+                if (result.kind != UiElementKind::Button) {
+                    fail(event, "only buttons may declare events");
+                }
+                expect_word("click");
+                if (!result.on_click.empty()) {
+                    fail(event, "a button may contain only one click handler");
+                }
+                result.on_click = "__click_" + std::to_string(event_count_++);
+                script_source_ += "fn " + result.on_click + "() " + capture_script_block() + "\n";
+                continue;
+            }
+
             const Token property = advance();
             if (!property.is(TokenKind::Identifier)) {
                 fail(property, "expected an element property");
@@ -235,6 +252,57 @@ private:
         }
         if (result.font_size <= 0.0F) {
             fail(previous(), "font size must be positive");
+        }
+        return result;
+    }
+
+    void capture_script_declaration() {
+        const std::size_t begin = cursor_;
+        if (check_word("state")) {
+            while (!check(TokenKind::Semicolon) && !check(TokenKind::EndOfFile)) advance();
+            expect(TokenKind::Semicolon, "expected ';' after state declaration");
+        } else {
+            bool found_block = false;
+            std::size_t depth = 0;
+            while (!check(TokenKind::EndOfFile)) {
+                const Token token = advance();
+                if (token.is(TokenKind::LeftBrace)) {
+                    found_block = true;
+                    ++depth;
+                } else if (token.is(TokenKind::RightBrace) && found_block) {
+                    if (--depth == 0) break;
+                }
+            }
+            if (!found_block || depth != 0) {
+                fail(current(), "unterminated function declaration");
+            }
+        }
+        append_script_tokens(begin, cursor_);
+    }
+
+    [[nodiscard]] std::string capture_script_block() {
+        const std::size_t begin = cursor_;
+        expect(TokenKind::LeftBrace, "expected '{' after click event");
+        std::size_t depth = 1;
+        while (depth != 0 && !check(TokenKind::EndOfFile)) {
+            const Token token = advance();
+            if (token.is(TokenKind::LeftBrace)) ++depth;
+            else if (token.is(TokenKind::RightBrace)) --depth;
+        }
+        if (depth != 0) fail(current(), "unterminated click handler");
+        return tokens_text(begin, cursor_);
+    }
+
+    void append_script_tokens(std::size_t begin, std::size_t end) {
+        script_source_ += tokens_text(begin, end);
+        script_source_.push_back('\n');
+    }
+
+    [[nodiscard]] std::string tokens_text(std::size_t begin, std::size_t end) const {
+        std::string result;
+        for (std::size_t index = begin; index < end; ++index) {
+            result += tokens_[index].lexeme;
+            result.push_back(' ');
         }
         return result;
     }
@@ -396,6 +464,8 @@ private:
 
     std::vector<Token> tokens_;
     std::size_t cursor_{0};
+    std::string script_source_{};
+    std::size_t event_count_{};
 };
 
 } // namespace

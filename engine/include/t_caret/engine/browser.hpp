@@ -2,8 +2,10 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace t_caret::engine {
@@ -61,6 +63,15 @@ struct Scene3D {
     std::vector<Cube3D> cubes{};
 };
 
+struct ButtonRegion {
+    Rectangle bounds{};
+    std::size_t rectangle_index{};
+    std::string action{};
+    Color normal_color{};
+    Color hover_color{};
+    Color pressed_color{};
+};
+
 struct Scene {
     float width{960.0F};
     float height{600.0F};
@@ -69,12 +80,15 @@ struct Scene {
     std::vector<Rectangle> rectangles{};
     std::vector<TextRun> text_runs{};
     std::vector<FontResource> fonts{};
+    std::vector<ButtonRegion> buttons{};
 };
 
 struct BrowserOptions {
     std::filesystem::path shader_directory{};
     bool visible{true};
     std::size_t frame_limit{0};
+    std::function<void(std::string_view)> action_handler{};
+    std::function<Scene()> scene_provider{};
 };
 
 class VulkanBrowser final {

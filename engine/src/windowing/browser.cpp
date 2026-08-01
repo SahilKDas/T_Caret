@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -640,6 +641,9 @@ public:
         if (scene.width <= 0.0F || scene.height <= 0.0F) {
             throw std::invalid_argument{"Scene dimensions must be positive"};
         }
+        scene_ = scene;
+        options_ = options;
+        shader_directory_ = options.shader_directory;
         if (glfwInit() != GLFW_TRUE) {
             throw std::runtime_error{"glfwInit failed"};
         }
@@ -656,6 +660,16 @@ public:
         if (window_ == nullptr) {
             throw std::runtime_error{"glfwCreateWindow failed"};
         }
+        glfwSetWindowUserPointer(window_, this);
+        glfwSetCursorPosCallback(window_, [](GLFWwindow* window, double x, double y) {
+            auto* runtime = static_cast<BrowserRuntime*>(glfwGetWindowUserPointer(window));
+            runtime->guard_input([runtime, x, y] { runtime->cursor_moved(x, y); });
+        });
+        glfwSetMouseButtonCallback(window_, [](GLFWwindow* window, int button, int action, int) {
+            auto* runtime = static_cast<BrowserRuntime*>(glfwGetWindowUserPointer(window));
+            runtime->guard_input(
+                [runtime, button, action] { runtime->mouse_button(button, action); });
+        });
 
         std::uint32_t extension_count = 0;
         const char** extensions = glfwGetRequiredInstanceExtensions(&extension_count);
@@ -713,9 +727,157 @@ public:
             ++frames;
         }
         check(vkDeviceWaitIdle(context_->device()), "vkDeviceWaitIdle");
+        if (input_error_) std::rethrow_exception(input_error_);
     }
 
 private:
+    template <typename Callback>
+    void guard_input(Callback&& callback) noexcept {
+        try {
+            callback();
+        } catch (...) {
+            input_error_ = std::current_exception();
+            glfwSetWindowShouldClose(window_, GLFW_TRUE);
+        }
+    }
+
+    [[nodiscard]] std::optional<std::size_t> hit_test(double x, double y) const noexcept {
+        for (std::size_t index = scene_.buttons.size(); index > 0; --index) {
+            const auto& bounds = scene_.buttons[index - 1].bounds;
+            if (x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width &&
+                y < bounds.y + bounds.height) {
+                return index - 1;
+            }
+        }
+        return std::nullopt;
+    }
+
+    void cursor_moved(double x, double y) {
+        cursor_x_ = x;
+        cursor_y_ = y;
+        const auto next = hit_test(x, y);
+        if (next == hovered_button_) return;
+        hovered_button_ = next;
+        rebuild_geometry();
+    }
+
+    void mouse_button(int button, int action) {
+        if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+        if (action == GLFW_PRESS) {
+            pressed_button_ = hovered_button_;
+            rebuild_geometry();
+            return;
+        }
+        if (action != GLFW_RELEASE) return;
+
+        const bool activated = pressed_button_ && hovered_button_ == pressed_button_;
+        const std::string action_name =
+            activated ? scene_.buttons[*pressed_button_].action : std::string{};
+        pressed_button_.reset();
+        if (activated && options_.action_handler) {
+            options_.action_handler(action_name);
+            if (options_.scene_provider) {
+                replace_scene(options_.scene_provider());
+                return;
+            }
+        }
+        rebuild_geometry();
+    }
+
+    void apply_button_colors() {
+        for (std::size_t index = 0; index < scene_.buttons.size(); ++index) {
+            const auto& button = scene_.buttons[index];
+            if (button.rectangle_index >= scene_.rectangles.size()) continue;
+            Color color = button.normal_color;
+            if (hovered_button_ == index) color = button.hover_color;
+            if (pressed_button_ == index) color = button.pressed_color;
+            scene_.rectangles[button.rectangle_index].color = color;
+        }
+    }
+
+    void destroy_vertex_buffer() noexcept {
+        if (vertex_buffer_ != VK_NULL_HANDLE) {
+            vkDestroyBuffer(context_->device(), vertex_buffer_, nullptr);
+            vertex_buffer_ = VK_NULL_HANDLE;
+        }
+        if (vertex_memory_ != VK_NULL_HANDLE) {
+            vkFreeMemory(context_->device(), vertex_memory_, nullptr);
+            vertex_memory_ = VK_NULL_HANDLE;
+        }
+    }
+
+    void destroy_dynamic_resources() noexcept {
+        destroy_vertex_buffer();
+        if (scene_pipeline_ != VK_NULL_HANDLE) {
+            vkDestroyPipeline(context_->device(), scene_pipeline_, nullptr);
+            scene_pipeline_ = VK_NULL_HANDLE;
+        }
+        if (ui_pipeline_ != VK_NULL_HANDLE) {
+            vkDestroyPipeline(context_->device(), ui_pipeline_, nullptr);
+            ui_pipeline_ = VK_NULL_HANDLE;
+        }
+        if (scene_pipeline_layout_ != VK_NULL_HANDLE) {
+            vkDestroyPipelineLayout(context_->device(), scene_pipeline_layout_, nullptr);
+            scene_pipeline_layout_ = VK_NULL_HANDLE;
+        }
+        if (ui_pipeline_layout_ != VK_NULL_HANDLE) {
+            vkDestroyPipelineLayout(context_->device(), ui_pipeline_layout_, nullptr);
+            ui_pipeline_layout_ = VK_NULL_HANDLE;
+        }
+        if (text_descriptor_pool_ != VK_NULL_HANDLE) {
+            vkDestroyDescriptorPool(context_->device(), text_descriptor_pool_, nullptr);
+            text_descriptor_pool_ = VK_NULL_HANDLE;
+            text_descriptor_set_ = VK_NULL_HANDLE;
+        }
+        if (text_descriptor_layout_ != VK_NULL_HANDLE) {
+            vkDestroyDescriptorSetLayout(context_->device(), text_descriptor_layout_, nullptr);
+            text_descriptor_layout_ = VK_NULL_HANDLE;
+        }
+        if (text_sampler_ != VK_NULL_HANDLE) {
+            vkDestroySampler(context_->device(), text_sampler_, nullptr);
+            text_sampler_ = VK_NULL_HANDLE;
+        }
+        if (text_image_view_ != VK_NULL_HANDLE) {
+            vkDestroyImageView(context_->device(), text_image_view_, nullptr);
+            text_image_view_ = VK_NULL_HANDLE;
+        }
+        if (text_image_ != VK_NULL_HANDLE) {
+            vkDestroyImage(context_->device(), text_image_, nullptr);
+            text_image_ = VK_NULL_HANDLE;
+        }
+        if (text_memory_ != VK_NULL_HANDLE) {
+            vkFreeMemory(context_->device(), text_memory_, nullptr);
+            text_memory_ = VK_NULL_HANDLE;
+        }
+    }
+
+    void rebuild_geometry() {
+        check(vkDeviceWaitIdle(context_->device()), "vkDeviceWaitIdle");
+        apply_button_colors();
+        geometry_ = build_geometry(scene_, text_atlas_);
+        destroy_vertex_buffer();
+        create_vertex_buffer(geometry_.vertices);
+    }
+
+    void replace_scene(Scene scene) {
+        if (scene.width != scene_.width || scene.height != scene_.height) {
+            throw std::runtime_error{"Reactive updates may not change viewport dimensions"};
+        }
+        check(vkDeviceWaitIdle(context_->device()), "vkDeviceWaitIdle");
+        scene_ = std::move(scene);
+        hovered_button_ = hit_test(cursor_x_, cursor_y_);
+        pressed_button_.reset();
+        apply_button_colors();
+        text_atlas_ = rasterize_text_atlas(scene_);
+        geometry_ = build_geometry(scene_, text_atlas_);
+        scene_3d_ = scene_.scene_3d;
+        clear_color_ = scene_.clear_color;
+        destroy_dynamic_resources();
+        create_text_resources();
+        create_pipelines(shader_directory_);
+        create_vertex_buffer(geometry_.vertices);
+    }
+
     void create_swapchain(const Scene& scene) {
         VkSurfaceCapabilitiesKHR capabilities{};
         check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(context_->physical_device(),
@@ -1583,6 +1745,14 @@ private:
     Color clear_color_{};
     Matrix4 view_projection_{identity_matrix()};
     std::chrono::steady_clock::time_point start_time_{};
+    Scene scene_{};
+    BrowserOptions options_{};
+    std::filesystem::path shader_directory_{};
+    std::optional<std::size_t> hovered_button_{};
+    std::optional<std::size_t> pressed_button_{};
+    double cursor_x_{};
+    double cursor_y_{};
+    std::exception_ptr input_error_{};
 };
 
 } // namespace
