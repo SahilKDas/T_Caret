@@ -26,9 +26,32 @@ namespace {
     return -1;
 }
 
+[[nodiscard]] bool continues_script_expression(TokenKind kind) noexcept {
+    switch (kind) {
+    case TokenKind::Equal:
+    case TokenKind::Plus:
+    case TokenKind::Minus:
+    case TokenKind::Star:
+    case TokenKind::Slash:
+    case TokenKind::Percent:
+    case TokenKind::EqualEqual:
+    case TokenKind::BangEqual:
+    case TokenKind::Less:
+    case TokenKind::LessEqual:
+    case TokenKind::Greater:
+    case TokenKind::GreaterEqual:
+    case TokenKind::AndAnd:
+    case TokenKind::OrOr:
+    case TokenKind::Dot:
+        return true;
+    default:
+        return false;
+    }
+}
+
 class DocumentParser final {
 public:
-    explicit DocumentParser(std::string_view source) : tokens_(tokenize(source)) {}
+    explicit DocumentParser(std::string_view source) : source_(source), tokens_(tokenize(source)) {}
 
     [[nodiscard]] UiDocument parse() {
         expect_word("app");
@@ -56,7 +79,7 @@ public:
                 document.scene_3d = scene_3d();
             } else if (check_word("font")) {
                 document.fonts.push_back(font());
-            } else if (check_word("state") || check(TokenKind::KwFn)) {
+            } else if (check_word("state") || check_word("func") || check(TokenKind::KwFn)) {
                 capture_script_declaration();
             } else {
                 document.elements.push_back(element());
@@ -259,8 +282,26 @@ private:
     void capture_script_declaration() {
         const std::size_t begin = cursor_;
         if (check_word("state")) {
-            while (!check(TokenKind::Semicolon) && !check(TokenKind::EndOfFile)) advance();
-            expect(TokenKind::Semicolon, "expected ';' after state declaration");
+            std::size_t depth = 0;
+            while (!check(TokenKind::EndOfFile)) {
+                if (depth == 0 && (check(TokenKind::Semicolon) || check(TokenKind::RightBrace) ||
+                                   (cursor_ != begin && current().span.begin.line >
+                                    previous().span.end.line &&
+                                    !continues_script_expression(previous().kind) &&
+                                    previous().lexeme != "and" && previous().lexeme != "or" &&
+                                    previous().lexeme != "not"))) {
+                    if (check(TokenKind::Semicolon)) advance();
+                    break;
+                }
+                const Token token = advance();
+                if (token.is(TokenKind::LeftParen) || token.is(TokenKind::LeftBracket) ||
+                    token.is(TokenKind::LeftBrace)) {
+                    ++depth;
+                } else if ((token.is(TokenKind::RightParen) || token.is(TokenKind::RightBracket) ||
+                            token.is(TokenKind::RightBrace)) && depth != 0) {
+                    --depth;
+                }
+            }
         } else {
             bool found_block = false;
             std::size_t depth = 0;
@@ -299,12 +340,10 @@ private:
     }
 
     [[nodiscard]] std::string tokens_text(std::size_t begin, std::size_t end) const {
-        std::string result;
-        for (std::size_t index = begin; index < end; ++index) {
-            result += tokens_[index].lexeme;
-            result.push_back(' ');
-        }
-        return result;
+        if (begin == end) return {};
+        const std::size_t first = tokens_[begin].span.begin.offset;
+        const std::size_t last = tokens_[end - 1].span.end.offset;
+        return std::string{source_.substr(first, last - first)};
     }
 
     [[nodiscard]] std::vector<float> number_list(std::size_t count) {
@@ -411,7 +450,14 @@ private:
                 case 't':
                     result.push_back('\t');
                     break;
+                case '\\':
+                    result.push_back('\\');
+                    break;
+                case '\"':
+                    result.push_back('\"');
+                    break;
                 default:
+                    result.push_back('\\');
                     result.push_back(value);
                     break;
                 }
@@ -462,6 +508,7 @@ private:
         throw ParseError{std::move(message), token.span.begin.line, token.span.begin.column};
     }
 
+    std::string_view source_;
     std::vector<Token> tokens_;
     std::size_t cursor_{0};
     std::string script_source_{};

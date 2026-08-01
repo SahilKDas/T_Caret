@@ -46,5 +46,43 @@ fn run() {
         std::cerr << "Unexpected script failure: " << error.what() << '\n';
         return EXIT_FAILURE;
     }
+
+    constexpr std::string_view modern_source = R"(
+state profile: Json = { name: "Ada", flags: { active: true }, scores: [7, 9] }
+state result: String = ""
+state enabled: Bool = false
+state data_type: String = ""
+state item_count: Int = 0
+state absent = nil
+
+func run() {
+    enabled = profile.flags.active and not false
+    if enabled {
+        result = profile.name + ":" + string(profile.scores[1])
+    }
+    data_type = type(profile)
+    item_count = length(profile.scores)
+}
+)";
+
+    try {
+        t_caret::compiler::ScriptRuntime runtime{
+            t_caret::compiler::compile_script(modern_source)};
+        runtime.invoke("run");
+        if (runtime.value("result") != "Ada:9" || runtime.value("enabled") != "true" ||
+            runtime.value("data_type") != "Json" || runtime.value("item_count") != "2" ||
+            runtime.value("absent") != "null" || runtime.value("profile.name") != "Ada" ||
+            runtime.value("profile") !=
+                R"({"flags":{"active":true},"name":"Ada","scores":[7,9]})" ||
+            runtime.interpolate(R"(User \(profile.name), active={enabled})") !=
+                "User Ada, active=true") {
+            std::cerr << "Modern syntax or JSON execution produced incorrect state\n";
+            return EXIT_FAILURE;
+        }
+    } catch (const t_caret::compiler::ScriptError& error) {
+        std::cerr << "Unexpected modern script failure at " << error.line() << ':'
+                  << error.column() << ": " << error.what() << '\n';
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }
