@@ -1,8 +1,8 @@
 app "T_Caret Reactive Counter" {
-    state count: i32 = 0;
+    state count: Int = 0
 
-    fn reset_counter() {
-        count = 0;
+    func reset_counter() {
+        count = 0
     }
 
     font "display" {
@@ -31,7 +31,7 @@ app "T_Caret Reactive Counter" {
             font: "display";
         }
 
-        text "Count: {count}" {
+        text "Count: \(count)" {
             position: [44, 112];
             size: 48;
             color: "#F8FAFC";
@@ -52,7 +52,7 @@ app "T_Caret Reactive Counter" {
             size: 18;
             font: "display";
             on click {
-                count += 1;
+                count += 1
             }
         }
 
@@ -63,7 +63,7 @@ app "T_Caret Reactive Counter" {
             size: 18;
             font: "display";
             on click {
-                reset_counter();
+                reset_counter()
             }
         }
     }

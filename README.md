@@ -1,30 +1,41 @@
 # T_Caret
 
-T_Caret (`.tc`) is an experimental application language and native Vulkan renderer. It combines a
-declarative UI document with a general-purpose scripting runtime, aiming to offer one language for
-interface structure, styling, behavior, and GPU-rendered 3D scenes.
+T_Caret (`.tc`) is an experimental application language and native Vulkan renderer. A document
+describes UI, behavior, fonts, and GPU-rendered 3D scenes in one source file. The scripting surface
+uses Swift-style declarations and interpolation, Lua-style lightweight statements and logical
+operators, Rust-style numeric aliases and safety vocabulary, and C#-style structured blocks.
 
 The repository is licensed under the GNU Lesser General Public License, version 2.1.
 
 ## Current features
 
-- Nested panels, text, buttons, colors, fonts, and absolute positioning
-- Vulkan 1.2 rendering with antialiased text
-- Vulkan 3D scenes containing animated cubes, camera perspective, depth, and lighting
-- Interactive buttons with hover, pressed, and click states
-- Reactive application state and `{name}` text bindings
-- Functions, parameters, recursion, local variables, `if`/`else`, `while`, `break`, `continue`,
-  returns, expressions, and mutable assignment
-- Arbitrary-precision integers, allowing the runtime to model an unbounded two-counter machine
+- Nested panels, text, buttons, colors, native fonts, and absolute positioning
+- Vulkan 1.2 rendering with antialiased text, depth, lighting, perspective cameras, and animated 3D
+  cubes
+- Interactive hover, pressed, and click states
+- Reactive application state with Swift-style `\(path)` and legacy `{path}` text bindings
+- `func` declarations, optional type annotations, newline-terminated statements, unparenthesized
+  conditions, recursion, locals, loops, and mutable assignment
+- Native `Int`, `Float`, `Bool`, `String`, `Json`, and null values
+- JSON object/array literals with member and index access
+- Arbitrary-precision integers and backward compatibility with `fn`, semicolons, parenthesized
+  conditions, `&&`, `||`, `!`, `null`, and Rust numeric spellings such as `i32`
 - Lexer, parser, interpreter, renderer, and hidden-window smoke tests
 
-## Reactive counter
+## Language example
 
 ```tc
-app "Counter" {
-    state count: i32 = 0;
+app "Profile" {
+    state profile: Json = { name: "Ada", active: true, scores: [7, 9, 12] }
+    state clicks: Int = 0
 
-    text "Count: {count}" {
+    func increment() {
+        if profile.active and not false {
+            clicks += 1
+        }
+    }
+
+    text "\(profile.name) · score \(profile.scores) · clicks \(clicks)" {
         position: [40, 40];
         size: 32;
         color: "#FFFFFF";
@@ -35,48 +46,48 @@ app "Counter" {
         background: "#6D5DFB";
         color: "#FFFFFF";
         on click {
-            count += 1;
+            increment()
         }
     }
 }
 ```
 
-Run the complete example with:
+Script statements may end at a newline or with `;`. Declarative UI properties retain semicolons so
+their boundary remains explicit inside compact element blocks.
+
+Run the complete counter example with:
 
 ```powershell
 .\build\t_caret_browser.exe .\examples\counter.tc
 ```
 
-## Scripting
+## Runtime values
 
-Scripts live directly inside an app. The interpreter supports unbounded loops and recursion; this,
-together with arbitrary-precision integer state, makes the language Turing-complete. For example:
+| Canonical type | Compatible spellings / literals | Runtime behavior |
+| --- | --- | --- |
+| `Int` | `i8` through `i64`, `u8` through `u64` | Arbitrary precision; no integer overflow |
+| `Float` | `f32`, `f64` | 64-bit floating point |
+| `Bool` | `bool`, `true`, `false` | Native boolean with `and`, `or`, and `not` |
+| `String` | `string`, `"text"` | UTF-8 source text |
+| `Json` | `{ key: value }`, `[value]` | Recursive objects/arrays; `value.member` and `value[index]` access |
+| null | `nil`, `null` | Absence of a value |
+
+Annotations are optional, keeping prototypes lightweight; values retain their runtime type. The
+built-ins `string(value)`, `bool(value)`, `type(value)`, and `length(value)` provide explicit
+conversion and inspection. JSON serialization is deterministic, with object keys sorted.
+
+## Compatibility example
+
+The original Rust/C#-influenced surface remains valid:
 
 ```tc
 state result: i32 = 0;
 
 fn factorial(value: i32) -> i32 {
-    if (value <= 1) {
-        return 1;
-    }
+    if (value <= 1) { return 1; }
     return value * factorial(value - 1);
-}
-
-fn calculate() {
-    let index: i32 = 0;
-    while (index < 10) {
-        index += 1;
-    }
-    result = factorial(index);
 }
 ```
 
-The current type annotations document intent; runtime values are dynamically represented. Integer
-values do not overflow because they use arbitrary precision.
-
-## Project goals
-
-- Complete, actively maintained language and engine documentation
-- A tutorial video covering T_Caret application development
-- A 30-day T_Caret hackathon with at least 20 participants
-- A community of at least 50 active T_Caret developers
+This makes existing `.tc` documents source-compatible while new code can use the lighter canonical
+surface.
