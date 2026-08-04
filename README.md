@@ -1,24 +1,42 @@
-# T_Caret
+# T_Caret — C edition
 
-T_Caret (`.tc`) is an experimental application language and native Vulkan renderer. It combines a
-declarative UI document with a general-purpose scripting runtime, aiming to offer one language for
-interface structure, styling, behavior, and GPU-rendered 3D scenes.
+T_Caret (`.tc`) is an experimental application language with a compact native renderer. This branch
+is a complete C17 port: its lexer, document parser, arbitrary-precision script interpreter, reactive
+UI, interactive buttons, font selection, and animated 3D cube renderer contain no C++ code or
+runtime dependency.
 
-The repository is licensed under the GNU Lesser General Public License, version 2.1.
+The renderer uses the Win32/GDI API already included with Windows. On other systems the same
+compiler, parser, and runtime build without third-party packages and the browser runs in headless
+mode. The repository is licensed under the GNU Lesser General Public License, version 2.1.
 
-## Current features
+## Features
 
 - Nested panels, text, buttons, colors, fonts, and absolute positioning
-- Vulkan 1.2 rendering with antialiased text
-- Vulkan 3D scenes containing animated cubes, camera perspective, depth, and lighting
-- Interactive buttons with hover, pressed, and click states
-- Reactive application state and `{name}` text bindings
+- Animated 3D cubes with camera perspective and per-face lighting
+- Interactive buttons and reactive `{name}` text bindings
 - Functions, parameters, recursion, local variables, `if`/`else`, `while`, `break`, `continue`,
   returns, expressions, and mutable assignment
-- Arbitrary-precision integers, allowing the runtime to model an unbounded two-counter machine
-- Lexer, parser, interpreter, renderer, and hidden-window smoke tests
+- Signed arbitrary-precision integers implemented in portable C
+- Zero downloaded runtime dependencies and a source/build footprint below 0.1 GB
 
-## Reactive counter
+## Build and test
+
+```powershell
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Run an example:
+
+```powershell
+.\build\t_caret_browser.exe .\examples\counter.tc
+```
+
+The public embedding API is [include/t_caret.h](include/t_caret.h). Ownership is explicit: token
+lists, documents, programs, runtimes, and interpolation strings have matching free functions.
+
+## Language example
 
 ```tc
 app "Counter" {
@@ -33,50 +51,7 @@ app "Counter" {
     button "Increment" {
         bounds: [40, 100, 180, 56];
         background: "#6D5DFB";
-        color: "#FFFFFF";
-        on click {
-            count += 1;
-        }
+        on click { count += 1; }
     }
 }
 ```
-
-Run the complete example with:
-
-```powershell
-.\build\t_caret_browser.exe .\examples\counter.tc
-```
-
-## Scripting
-
-Scripts live directly inside an app. The interpreter supports unbounded loops and recursion; this,
-together with arbitrary-precision integer state, makes the language Turing-complete. For example:
-
-```tc
-state result: i32 = 0;
-
-fn factorial(value: i32) -> i32 {
-    if (value <= 1) {
-        return 1;
-    }
-    return value * factorial(value - 1);
-}
-
-fn calculate() {
-    let index: i32 = 0;
-    while (index < 10) {
-        index += 1;
-    }
-    result = factorial(index);
-}
-```
-
-The current type annotations document intent; runtime values are dynamically represented. Integer
-values do not overflow because they use arbitrary precision.
-
-## Project goals
-
-- Complete, actively maintained language and engine documentation
-- A tutorial video covering T_Caret application development
-- A 30-day T_Caret hackathon with at least 20 participants
-- A community of at least 50 active T_Caret developers
