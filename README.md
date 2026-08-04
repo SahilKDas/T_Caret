@@ -1,24 +1,39 @@
-# T_Caret
+# T_Caret — Python edition
 
-T_Caret (`.tc`) is an experimental application language and native Vulkan renderer. It combines a
-declarative UI document with a general-purpose scripting runtime, aiming to offer one language for
-interface structure, styling, behavior, and GPU-rendered 3D scenes.
+T_Caret (`.tc`) is an experimental application language with a native desktop renderer. This branch
+is a complete Python 3.11 port of the lexer, typed document parser, scripting runtime, reactive UI,
+interactive buttons, fonts, and animated 3D cube renderer. It uses only the Python standard library.
 
 The repository is licensed under the GNU Lesser General Public License, version 2.1.
 
-## Current features
+## Features
 
 - Nested panels, text, buttons, colors, fonts, and absolute positioning
-- Vulkan 1.2 rendering with antialiased text
-- Vulkan 3D scenes containing animated cubes, camera perspective, depth, and lighting
-- Interactive buttons with hover, pressed, and click states
-- Reactive application state and `{name}` text bindings
+- Native Tk UI rendering with animated, perspective-projected, lit 3D cubes
+- Interactive buttons and reactive `{name}` text bindings
 - Functions, parameters, recursion, local variables, `if`/`else`, `while`, `break`, `continue`,
   returns, expressions, and mutable assignment
-- Arbitrary-precision integers, allowing the runtime to model an unbounded two-counter machine
-- Lexer, parser, interpreter, renderer, and hidden-window smoke tests
+- Arbitrary-precision integers through Python's built-in unbounded `int`
+- No downloaded dependencies, compiler, binary assets, or build directory
+- A complete source and test footprint far below 0.1 GB
 
-## Reactive counter
+## Run and test
+
+No installation is required:
+
+```powershell
+python -m t_caret .\examples\counter.tc
+python -m unittest discover -s tests -v
+```
+
+The package can also be installed locally to expose the `t-caret` command:
+
+```powershell
+python -m pip install .
+t-caret .\examples\vulkan_3d.tc
+```
+
+## Language example
 
 ```tc
 app "Counter" {
@@ -33,50 +48,9 @@ app "Counter" {
     button "Increment" {
         bounds: [40, 100, 180, 56];
         background: "#6D5DFB";
-        color: "#FFFFFF";
-        on click {
-            count += 1;
-        }
+        on click { count += 1; }
     }
 }
 ```
 
-Run the complete example with:
-
-```powershell
-.\build\t_caret_browser.exe .\examples\counter.tc
-```
-
-## Scripting
-
-Scripts live directly inside an app. The interpreter supports unbounded loops and recursion; this,
-together with arbitrary-precision integer state, makes the language Turing-complete. For example:
-
-```tc
-state result: i32 = 0;
-
-fn factorial(value: i32) -> i32 {
-    if (value <= 1) {
-        return 1;
-    }
-    return value * factorial(value - 1);
-}
-
-fn calculate() {
-    let index: i32 = 0;
-    while (index < 10) {
-        index += 1;
-    }
-    result = factorial(index);
-}
-```
-
-The current type annotations document intent; runtime values are dynamically represented. Integer
-values do not overflow because they use arbitrary precision.
-
-## Project goals
-
-- Complete, actively maintained language and engine documentation
-- A tutorial video covering T_Caret application development
-- A 30-day T_Caret hackathon with at least 20 participants
-- A community of at least 50 active T_Caret developers
+The entry point is `t_caret.__main__`; the reusable APIs are exported from `t_caret`.

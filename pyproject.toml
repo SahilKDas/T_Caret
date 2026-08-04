@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "t-caret"
+version = "0.2.0"
+description = "A compact application language and native Python renderer"
+requires-python = ">=3.11"
+license = {text = "LGPL-2.1-only"}
+
+[project.scripts]
+t-caret = "t_caret.__main__:main"
+
+[tool.setuptools]
+packages = ["t_caret"]
